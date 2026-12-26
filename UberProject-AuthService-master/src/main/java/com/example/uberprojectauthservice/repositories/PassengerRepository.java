@@ -11,4 +11,6 @@ import java.util.Optional;
 public interface PassengerRepository extends JpaRepository<Passenger, Long> {
 
     Optional<Passenger> findPassengerByEmail(String email);
+
+    boolean existsByEmail(String email);
 }

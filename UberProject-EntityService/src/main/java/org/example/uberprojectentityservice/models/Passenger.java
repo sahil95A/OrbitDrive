@@ -5,6 +5,8 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import lombok.*;
@@ -12,6 +14,7 @@ import lombok.*;
 import java.util.ArrayList;
 import java.util.List;
 @Entity
+@Table(uniqueConstraints = @UniqueConstraint(name = "uk_passenger_email", columnNames = "email"))
 @Getter
 @Setter
 @Builder

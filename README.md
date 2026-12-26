@@ -74,7 +74,7 @@ These commands work in Windows Command Prompt, macOS and Linux. Run them in orde
 curl -i -X POST http://localhost:8080/api/v1/auth/signup/passenger -H "Content-Type: application/json" -d "{\"name\":\"Asha\",\"email\":\"asha@example.com\",\"password\":\"test123\",\"phoneNumber\":\"9999999999\"}"
 ```
 
-Returns `201`. The passenger `id` is `1`.
+Returns `201`. The passenger `id` is `1`. If you sign up again with the same email, it returns `409`.
 
 ### 2. Sign in
 
@@ -163,7 +163,7 @@ Delete `cookies.txt` when you finish.
 
 | Method | Address | What it does |
 |---|---|---|
-| POST | `:8080/api/v1/auth/signup/passenger` | Create a passenger |
+| POST | `:8080/api/v1/auth/signup/passenger` | Create a passenger. Returns `409` if the email is already used |
 | POST | `:8080/api/v1/auth/signin/passenger` | Sign in and get the JWT cookie |
 | GET | `:8080/api/v1/auth/validate` | Check the JWT cookie |
 | POST | `:7777/api/location/drivers` | Save a driver's location |
