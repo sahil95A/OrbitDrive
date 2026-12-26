@@ -53,7 +53,6 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             return;
         }
-        System.out.println("Incoming token" + token);
 
         String email = jwtService.extractEmail(token);
 
