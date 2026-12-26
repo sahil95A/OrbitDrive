@@ -15,6 +15,7 @@ https://github.com/user-attachments/assets/3d53786c-e78c-4b4e-a2b4-03ace271f2b3
 - **Ride requests:** a new booking is pushed to connected drivers over WebSocket (STOMP).
 - **One driver per ride:** if two drivers accept at the same time, one gets the ride and the other gets `409 Conflict`.
 - **Reviews:** create, read, update and delete reviews for a booking.
+- **Notifications:** each new booking sends a "ride booked" event to Kafka. The notification service reads it and saves a notification for the passenger.
 - **Service discovery:** services register with Eureka.
 
 ## Services
@@ -27,6 +28,7 @@ https://github.com/user-attachments/assets/3d53786c-e78c-4b4e-a2b4-03ace271f2b3
 | Location | `UberProject-LocationService` | `localhost:7777` | Saves and finds driver locations |
 | Socket | `UberSocketServer` | `localhost:7779` | Talks to drivers over WebSocket |
 | Review | `UberReviewService` | `localhost:7476` | Ride reviews |
+| Notification | `UberNotificationService` | `localhost:7478` | Reads ride events from Kafka and saves notifications |
 | Entity library | `UberProject-EntityService` | none | Shared database classes, used by auth, booking and socket |
 
 ```mermaid
@@ -38,10 +40,14 @@ flowchart LR
     Booking -->|new ride| Socket
     Socket <-->|WebSocket| D[Driver]
     Socket -->|driver accepted| Booking
+    Booking -->|ride booked event| Kafka[[Kafka]]
+    Kafka --> Notification
+    P -->|HTTP| Notification
     Location --> Redis[(Redis)]
     Auth --> MySQL[(MySQL)]
     Booking --> MySQL
     Review --> MySQL
+    Notification -->|own database| MySQL
 ```
 
 **Tech:** Java 17, Spring Boot, Spring Security, Spring Data JPA, MySQL 8, Redis 7, Kafka, Flyway, Eureka, Docker Compose.
@@ -56,7 +62,7 @@ cd OrbitDrive
 docker compose up --build
 ```
 
-The first build takes several minutes. Then open <http://localhost:8761>. Five services should show as `UP`: auth, booking, location, review and socket.
+The first build takes several minutes. Then open <http://localhost:8761>. Six services should show as `UP`: auth, booking, location, notification, review and socket.
 
 - `uber-entity-service` stops right after it starts. This is expected, because it is a library and not a service.
 - `http://localhost:8080` shows a 403 error in a browser. This is expected, because there is no web page.
@@ -157,6 +163,16 @@ curl -i -X POST http://localhost:7476/api/v1/reviews -H "Content-Type: applicati
 
 Returns `201`.
 
+### 10. See the notification from Kafka
+
+```
+curl -i http://localhost:7478/api/v1/notifications/passenger/1
+```
+
+Returns `200` with the message `Your ride 1 is booked. We are finding a driver.` The booking service did not call the notification service. The event went through Kafka.
+
+To see why this is useful, run `docker stop uber-notification-service`, book another ride (step 7), then run `docker start uber-notification-service`. The event waits in Kafka, and the new notification appears after the service starts.
+
 Delete `cookies.txt` when you finish.
 
 ## API
@@ -172,6 +188,7 @@ Delete `cookies.txt` when you finish.
 | POST | `:7477/api/v1/booking/{bookingId}` | Assign a driver |
 | GET, POST | `:7476/api/v1/reviews` | List or create reviews |
 | GET, PUT, DELETE | `:7476/api/v1/reviews/{reviewId}` | Read, update or delete one review |
+| GET | `:7478/api/v1/notifications/passenger/{passengerId}` | List the notifications of one passenger, newest first |
 
 **WebSocket for drivers** (STOMP over SockJS, at `localhost:7779/ws`):
 
@@ -191,10 +208,20 @@ MySQL locks the row during the update. The second driver's update waits, then fi
 
 Reading the status first and updating later would not be safe. Both drivers could read `ASSIGNING_DRIVER` before either one saves.
 
+## How the Kafka event works
+
+1. The booking service saves the booking. Then it sends a small JSON message to the `ride-booked` topic: `{"bookingId":1,"passengerId":1,"bookedAt":"..."}`.
+2. The topic has 3 partitions. The booking id is the key, so all events of one ride go to the same partition and stay in order.
+3. The notification service reads the topic with the consumer group `notification-service` and saves a notification in its own database.
+
+- **Why not a direct HTTP call?** The booking service does not wait for the notification service. If the notification service is down, booking still works and the event waits in Kafka.
+- **Same event twice:** Kafka can deliver an event more than once. The consumer checks the booking id first, and the column is unique, so a passenger never gets two notifications for one booking.
+- **Kafka is down:** the booking still works after a wait of about 2 seconds, but the event is lost. A common fix is the outbox pattern: save the event in the database together with the booking, and send it later.
+
 ## Known limits
 
 - Only the auth service checks the JWT. The other services accept calls without a login.
-- Kafka is connected, but it only carries a test message. Services talk to each other over HTTP.
+- Kafka is used only for the "ride booked" event. The socket service still sends a test message to `sample-topic`. All other calls between services use HTTP.
 - Ride requests go to all connected drivers, not only the nearby ones.
 - The passwords and the JWT secret in this repository are for local use only.
 - There are very few automated tests.

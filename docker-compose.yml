@@ -146,6 +146,24 @@ services:
         condition: service_started
       socket-server:
         condition: service_started
+      kafka:
+        condition: service_started
+    networks:
+      - uber-network
+
+  # Reads "ride booked" events from Kafka. It has its own database, so it does not share tables with other services.
+  notification-service:
+    build:
+      context: .
+      dockerfile: UberNotificationService/Dockerfile
+    container_name: uber-notification-service
+    ports:
+      - "7478:7478"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      kafka:
+        condition: service_started
     networks:
       - uber-network
 
