@@ -1,8 +1,10 @@
 package org.example.uberbookingservice.services;
 
+import org.example.uberbookingservice.Producers.RideEventProducer;
 import org.example.uberbookingservice.apis.LocationServiceApi;
 import org.example.uberbookingservice.apis.UberSocketApi;
 import org.example.uberbookingservice.dto.*;
+import org.example.uberbookingservice.events.RideBookedEvent;
 import org.example.uberbookingservice.repositories.BookingRepository;
 import org.example.uberbookingservice.repositories.DriverRepository;
 import org.example.uberbookingservice.repositories.PassengerRepository;
@@ -21,6 +23,7 @@ import retrofit2.Response;
 
 import javax.swing.text.html.Option;
 import java.io.IOException;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -39,19 +42,22 @@ public class BookingServicecImpl implements BookingService {
     private final RestTemplate restTemplate;
     private final DriverRepository driverRepository;
     private final UberSocketApi uberSocketApi;
+    private final RideEventProducer rideEventProducer;
 
     // Add restTemplate to your existing constructor
 
     public BookingServicecImpl(PassengerRepository passengerRepository,
                                BookingRepository bookingRepository,
                                RestTemplate restTemplate,
-                               LocationServiceApi locationServiceApi, DriverRepository driverRepository, UberSocketApi uberSocketApi) {
+                               LocationServiceApi locationServiceApi, DriverRepository driverRepository, UberSocketApi uberSocketApi,
+                               RideEventProducer rideEventProducer) {
         this.passengerRepository = passengerRepository;
         this.bookingRepository = bookingRepository;
         this.restTemplate = restTemplate;
         this.locationServiceApi = locationServiceApi;
         this.driverRepository = driverRepository;
         this.uberSocketApi = uberSocketApi;
+        this.rideEventProducer = rideEventProducer;
     }
 
     @Override
@@ -64,6 +70,8 @@ public class BookingServicecImpl implements BookingService {
                 .passanger(passenger.get())
                 .build();
         Booking newBooking=bookingRepository.save(booking);
+        // Sent after the save, so there is never an event for a booking that does not exist
+        rideEventProducer.sendRideBooked(new RideBookedEvent(newBooking.getId(), bookingdetails.getPassengerId(), Instant.now()));
         //make an api call to location service to fetch nearby drivers
         NearbyDriverRequestDto request = NearbyDriverRequestDto.builder()
                 .latitude(bookingdetails.getStartLocation().getLatitude())

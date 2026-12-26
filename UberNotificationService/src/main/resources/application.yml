@@ -1,0 +1,28 @@
+server:
+  port: 7478
+
+spring:
+  application:
+    name: UberNotificationService
+  kafka:
+    bootstrap-servers: uber-kafka:9092
+    consumer:
+      group-id: notification-service
+      # On the first start, also read events that were sent before this service was running
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+  datasource:
+    url: jdbc:mysql://mysql:3306/notification_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: "sahil#123"
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://service-discovery:8761/eureka/
+  instance:
+    prefer-ip-address: true
