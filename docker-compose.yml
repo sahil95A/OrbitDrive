@@ -31,7 +31,8 @@ services:
       MYSQL_ROOT_PASSWORD: "sahil#123"
       MYSQL_DATABASE: uber_db_local
     ports:
-      - "3306:3306"
+      # 3307 on your computer, so it does not clash with a MySQL already installed there
+      - "3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     networks:
