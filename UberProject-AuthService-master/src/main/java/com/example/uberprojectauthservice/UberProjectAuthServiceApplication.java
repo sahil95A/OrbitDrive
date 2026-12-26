@@ -7,7 +7,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
 
 @SpringBootApplication
 @EnableJpaAuditing
-@EntityScan("com.example.uberprojectentityservice.models")
+@EntityScan("org.example.uberprojectentityservice.models")
 public class UberProjectAuthServiceApplication {
 
     public static void main(String[] args) {
