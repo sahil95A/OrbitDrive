@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.server.ResponseStatusException;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -80,7 +81,11 @@ public class BookingServicecImpl implements BookingService {
     @Override
     public UpdateBookingResponseDto updateBooking(UpdateBookingRequestDTo bookingRequestDTo, Long bookingId) {
             Optional<Driver> driver= driverRepository.findById(bookingRequestDTo.getDriverId().get());
-            bookingRepository.updateBookingStatusAndDriverById(bookingId, BookingStatus.SCHEDULED, driver.get());
+            int updatedRows = bookingRepository.assignDriverIfStatusIs(bookingId, BookingStatus.ASSIGNING_DRIVER, BookingStatus.SCHEDULED, driver.get());
+            if (updatedRows == 0) {
+                // Another driver already took this ride, or the booking does not exist
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Booking is not waiting for a driver");
+            }
             Optional <Booking> booking= bookingRepository.findById(bookingId);
             return UpdateBookingResponseDto.builder()
                     .bookingId(bookingId)

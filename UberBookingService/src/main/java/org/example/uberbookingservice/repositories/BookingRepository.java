@@ -15,7 +15,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     @Modifying
     @Transactional // to warp update and delete query in a transaction
-    @Query("UPDATE Booking b SET b.bookingStatus= :status , b.driver = :driver WHERE b.id = :id")
-    void updateBookingStatusAndDriverById(@Param("id") Long id, @Param("status") BookingStatus status, @Param("driver") Driver driver );
+    // Updates the booking only if it still has the expected status.
+    // Returns the number of rows changed: 1 = updated, 0 = someone else changed it first.
+    @Query("UPDATE Booking b SET b.bookingStatus = :newStatus, b.driver = :driver WHERE b.id = :id AND b.bookingStatus = :expectedStatus")
+    int assignDriverIfStatusIs(@Param("id") Long id, @Param("expectedStatus") BookingStatus expectedStatus, @Param("newStatus") BookingStatus newStatus, @Param("driver") Driver driver);
 
 }
