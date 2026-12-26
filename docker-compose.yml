@@ -114,6 +114,12 @@ services:
     depends_on:
       review-service:
         condition: service_healthy
+    # The port opens only after auth has finished creating its tables
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "7475"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
     networks:
       - uber-network
 
@@ -131,7 +137,8 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
-      review-service:
+      # Auth and booking create the same tables, so they must not start at the same time
+      auth-service:
         condition: service_healthy
       service-discovery:
         condition: service_started
