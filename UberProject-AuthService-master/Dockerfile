@@ -11,5 +11,5 @@ RUN cd /app/UberProject-EntityService && gradle publishToMavenLocal --no-daemon 
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
 COPY --from=build /app/UberProject-AuthService-master/build/libs/*.jar app.jar
-EXPOSE 8080
+EXPOSE 7475
 ENTRYPOINT ["java", "-jar", "app.jar"]

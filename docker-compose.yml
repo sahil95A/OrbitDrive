@@ -109,7 +109,10 @@ services:
       dockerfile: UberProject-AuthService-master/Dockerfile
     container_name: uber-auth-service
     ports:
-      - "8080:8080"
+      - "8080:7475"
+    depends_on:
+      review-service:
+        condition: service_healthy
     networks:
       - uber-network
 
@@ -126,6 +129,8 @@ services:
       SPRING_DATASOURCE_PASSWORD: "sahil#123"
     depends_on:
       mysql:
+        condition: service_healthy
+      review-service:
         condition: service_healthy
       service-discovery:
         condition: service_started
@@ -161,5 +166,16 @@ services:
       context: .
       dockerfile: UberReviewService/Dockerfile
     container_name: uber-review-service
+    ports:
+      - "7476:7475"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    # The other services wait for this one, because it creates the first tables with Flyway
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:7475/actuator/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
     networks:
       - uber-network

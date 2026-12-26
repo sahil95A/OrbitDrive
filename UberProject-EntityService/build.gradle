@@ -69,4 +69,6 @@ bootJar {
 
 jar {
     enabled = true
+    // Do not ship this file: it would override the settings of the services that use this library
+    exclude 'application.properties'
 }
