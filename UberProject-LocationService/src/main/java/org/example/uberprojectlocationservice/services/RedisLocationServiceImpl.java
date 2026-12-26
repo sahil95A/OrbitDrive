@@ -47,7 +47,8 @@ public class RedisLocationServiceImpl implements LocationService {
 
         Distance radius = new Distance(SEARCH_RADIUS, Metrics.KILOMETERS);
 
-        Circle within = new Circle(new Point(latitude, longitude), radius);
+        // Redis stores a point as (longitude, latitude), so X = longitude and Y = latitude
+        Circle within = new Circle(new Point(longitude, latitude), radius);
 
         GeoResults<RedisGeoCommands.GeoLocation<String>> results = geoOps.radius(DRIVER_GEO_OPS_KEY, within);
         List<DriverLocationDto> drivers = new ArrayList<>();
@@ -56,8 +57,8 @@ public class RedisLocationServiceImpl implements LocationService {
 
             DriverLocationDto driverLocation = DriverLocationDto.builder()
                     .driverId(result.getContent().getName())
-                    .latitude(point.getX())
-                    .longitude(point.getY())
+                    .latitude(point.getY())
+                    .longitude(point.getX())
                     .build();
             drivers.add(driverLocation);
         }
