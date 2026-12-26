@@ -4,7 +4,9 @@ OrbitDrive is the backend of a ride-booking app, built with Java and Spring Boot
 
 It is a backend only, so there are no web pages. You call it with `curl`, Postman or a WebSocket client.
 
-**[Watch the 3-minute demo video](https://youtu.be/t3WzDSAZjIk)**
+**Demo video (3 minutes, no sound):**
+
+https://github.com/user-attachments/assets/3d53786c-e78c-4b4e-a2b4-03ace271f2b3
 
 ## What it does
 
