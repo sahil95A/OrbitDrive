@@ -12,6 +12,7 @@ import org.springframework.messaging.handler.annotation.SendTo;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.Optional;
@@ -57,11 +58,22 @@ public class DriverRequestController {
     public void rideResponseHandler(@DestinationVariable String userId, RideResponseDto rideResponseDto) {
 
         System.out.println(rideResponseDto.getResponse() + " " + userId);
+        if (!Boolean.TRUE.equals(rideResponseDto.getResponse())) {
+            // The driver rejected the ride, so the booking must not change
+            return;
+        }
         UpdateBookingRequestDto requestDto = UpdateBookingRequestDto.builder()
                 .driverId(Optional.of(Long.parseLong(userId)))
                 .status("SCHEDULED")
                 .build();
-        ResponseEntity<UpdateBookingResponseDto> result =this.restTemplate.postForEntity("http://uber-booking-service:7477/api/v1/booking/" + rideResponseDto.bookingId, requestDto, UpdateBookingResponseDto.class);
+        ResponseEntity<UpdateBookingResponseDto> result;
+        try {
+            result = this.restTemplate.postForEntity("http://uber-booking-service:7477/api/v1/booking/" + rideResponseDto.bookingId, requestDto, UpdateBookingResponseDto.class);
+        } catch (HttpClientErrorException.Conflict e) {
+            // 409 from the booking service: the ride is no longer waiting for a driver
+            System.out.println("Driver " + userId + " was too late for booking " + rideResponseDto.bookingId);
+            return;
+        }
         kafkaProducerService.publishMessage("sample-topic", "Hello");
 
         System.out.println(result.getStatusCode());

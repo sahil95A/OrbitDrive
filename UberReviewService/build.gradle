@@ -31,8 +31,8 @@ dependencies {
     annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
     annotationProcessor 'org.projectlombok:lombok'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    implementation 'org.flywaydb:flyway-mysql:8.4.4'
-    implementation 'org.springframework.cloud:spring-cloud-starter-netflix-eureka-client:5.0.2'
+    implementation 'org.flywaydb:flyway-mysql'
+    implementation 'org.springframework.cloud:spring-cloud-starter-netflix-eureka-client:4.1.1'
 }
 
 tasks.named('test') {
