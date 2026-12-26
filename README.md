@@ -193,6 +193,4 @@ Reading the status first and updating later would not be safe. Both drivers coul
 - Kafka is connected, but it only carries a test message. Services talk to each other over HTTP.
 - Ride requests go to all connected drivers, not only the nearby ones.
 - The passwords and the JWT secret in this repository are for local use only.
-- Deleting a review also deletes its booking.
-- Sign-up returns the password hash in the response. It should be left out.
 - There are very few automated tests.
